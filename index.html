@@ -3,44 +3,630 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Appleverse Вики</title>
+  <title>Appleverse Вики — Официальная энциклопедия</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: sans-serif; background: #f8f9fa; color: #202122; margin: 0; padding: 15px; line-height: 1.6; }
-    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 20px; border: 1px solid #a2a9b1; }
-    h1 { border-bottom: 1px solid #a2a9b1; padding-bottom: 5px; font-family: Georgia, serif; margin-top: 0; }
-    h2 { border-bottom: 1px solid #eaecf0; padding-bottom: 3px; font-family: Georgia, serif; }
-    .nav { background: #eaecf0; padding: 10px; margin-bottom: 20px; border-radius: 4px; }
-    .nav a { margin-right: 15px; color: #3366cc; text-decoration: none; font-weight: bold; }
-    .infobox { float: right; width: 250px; background: #f8f9fa; border: 1px solid #a2a9b1; padding: 10px; margin: 0 0 15px 15px; font-size: 14px; }
-    .infobox th { background: #cedff2; padding: 6px; text-align: center; font-size: 16px; }
-    .infobox td { padding: 5px; border-top: 1px solid #eaecf0; }
-    @media (max-width: 600px) { .infobox { float: none; width: 100%; margin: 0 0 15px 0; box-sizing: border-box; } }
+    :root {
+      --primary: #d62828;
+      --primary-dark: #9b1b1b;
+      --accent: #2a9d8f;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #1d1e22;
+      --muted: #5f6368;
+      --border: #dfe3e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.65;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e1e24 0%, #8c1c13 60%, #d62828 100%);
+      color: #fff;
+      padding: 35px 20px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2.2em;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    header p {
+      margin: 8px 0 0;
+      opacity: 0.9;
+      font-size: 1.05em;
+    }
+
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 15px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px;
+      transition: all 0.2s;
+      font-size: 0.95em;
+    }
+
+    nav a:hover, nav a.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 25px auto;
+      padding: 0 15px;
+    }
+
+    .wiki-box {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      color: var(--primary-dark);
+      border-bottom: 2px solid #f2e8e8;
+      padding-bottom: 8px;
+      margin-top: 25px;
+      font-size: 1.4em;
+    }
+
+    .infobox {
+      float: right;
+      width: 270px;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 0 0 20px 20px;
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+      font-size: 0.92em;
+    }
+
+    .infobox-title {
+      background: var(--primary);
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+      padding: 10px;
+      font-size: 1.1em;
+    }
+
+    .infobox-img {
+      background: #2b2d42;
+      color: #fff;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3em;
+    }
+
+    .infobox table { width: 100%; border-collapse: collapse; }
+    .infobox td { padding: 8px 12px; border-top: 1px solid var(--border); }
+    .infobox td:first-child { font-weight: 600; color: var(--muted); width: 40%; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .card {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      display: block;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(214, 40, 40, 0.12);
+      border-color: var(--primary);
+    }
+
+    .card-icon { font-size: 1.8em; margin-bottom: 8px; display: block; }
+    .card h3 { margin: 0 0 6px; color: var(--primary); font-size: 1.15em; }
+    .card p { margin: 0; font-size: 0.9em; color: var(--muted); }
+
+    .panel {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-top: 15px;
+    }
+
+    .panel h3 { margin-top: 0; color: var(--primary-dark); }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 6px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.95em;
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(214, 40, 40, 0.12);
+    }
+
+    button {
+      padding: 9px 16px;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.92em;
+      transition: background 0.2s;
+    }
+
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #5f6368; }
+    button.secondary:hover { background: #424548; }
+    button.danger { background: #a4161a; }
+    button.danger:hover { background: #660708; }
+    button.small { padding: 4px 10px; font-size: 0.85em; margin-left: 6px; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 260px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-wrap input {
+      margin: 0;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tab-btn {
+      background: #f1f3f5;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.88em;
+    }
+
+    .tab-btn:hover { background: #e9ecef; }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .results-info {
+      font-size: 0.88em;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    .article {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+
+    .article-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .article h3 { margin: 0 0 8px; color: var(--primary-dark); }
+    .badge {
+      background: #fdecec;
+      color: var(--primary-dark);
+      border: 1px solid #f5c2c2;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.8em;
+      font-weight: 600;
+    }
+
+    .article p { margin: 0 0 10px; white-space: pre-wrap; }
+    .meta { font-size: 0.85em; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+    mark {
+      background: #ffe58f;
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .hidden { display: none; }
+
+    footer {
+      text-align: center;
+      padding: 25px 15px;
+      color: var(--muted);
+      font-size: 0.88em;
+    }
+
+    @media (max-width: 650px) {
+      .infobox { float: none; width: 100%; margin: 0 0 20px 0; }
+      header h1 { font-size: 1.7em; }
+      .wiki-box { padding: 18px; }
+    }
   </style>
 </head>
 <body>
+
+  <header>
+    <h1>🍎 Appleverse Вики</h1>
+    <p>Свободная энциклопедия по вселенной Appleverse</p>
+  </header>
+
+  <nav>
+    <a href="index.html" class="active">Главная</a>
+    <a href="#articles-section" onclick="selectCategory('Персонажи')">Персонажи</a>
+    <a href="#articles-section" onclick="selectCategory('Лор и мир')">Лор и мир</a>
+    <a href="#articles-section" onclick="selectCategory('События')">События</a>
+    <a href="#articles-section" onclick="selectCategory('Все')">Все статьи</a>
+  </nav>
+
   <div class="container">
-    <div class="nav">
-      <a href="index.html">Главная</a>
-      <a href="characters.html">Персонажи</a>
-      <a href="lore.html">Лор и мир</a>
+    <div class="wiki-box">
+      <div class="infobox">
+        <div class="infobox-title">Appleverse</div>
+        <div class="infobox-img">🍎</div>
+        <table>
+          <tr><td>Название</td><td>Appleverse</td></tr>
+          <tr><td>Статус</td><td>Активна</td></tr>
+          <tr><td>Создатель</td><td>Автор фандома</td></tr>
+          <tr><td>Статей</td><td id="stat-count">...</td></tr>
+        </table>
+      </div>
+
+      <h2 style="margin-top: 0;">Добро пожаловать!</h2>
+      <p><b>Appleverse Вики</b> — это фанатская база знаний, созданная для систематизации всей информации о вселенной <b>Appleverse</b>. Здесь вы найдёте подробные досье на героев, историю ключевых событий, описание локаций и скрытые детали лора.</p>
+      <p>Энциклопедия постоянно пополняется новыми материалами. Выберите интересующий раздел ниже или добавьте новую статью.</p>
+
+      <div style="clear: both;"></div>
+
+      <h2>Основные разделы</h2>
+      <div class="grid">
+        <a href="#articles-section" class="card" onclick="selectCategory('Персонажи')">
+          <span class="card-icon">👥</span>
+          <h3>Персонажи</h3>
+          <p>Главные герои, антагонисты, их способности и биографии.</p>
+        </a>
+        <a href="#articles-section" class="card" onclick="selectCategory('Лор и мир')">
+          <span class="card-icon">🌍</span>
+          <h3>Мир и локации</h3>
+          <p>Устройство вселенной, города, артефакты и законы мира.</p>
+        </a>
+        <a href="#articles-section" class="card" onclick="selectCategory('События')">
+          <span class="card-icon">📜</span>
+          <h3>Хронология</h3>
+          <p>Главные сюжетные арки, битвы и поворотные моменты истории.</p>
+        </a>
+      </div>
     </div>
 
-    <h1>Добро пожаловать в Appleverse Вики!</h1>
+    <div class="wiki-box" id="articles-section">
+      <h2 style="margin-top: 0;">📚 Статьи сообщества</h2>
 
-    <table class="infobox">
-      <tr><th colspan="2">Appleverse</th></tr>
-      <tr><td><b>Вселенная</b></td><td>Appleverse</td></tr>
-      <tr><td><b>Статус</b></td><td>Активна</td></tr>
-      <tr><td><b>Статьи</b></td><td>В разработке</td></tr>
-    </table>
+      <div class="panel" id="auth-box">
+        <div id="logged-out-view">
+          <h3>Вход / Регистрация (для создания и правки статей)</h3>
+          <input type="email" id="email" placeholder="Email">
+          <input type="password" id="password" placeholder="Пароль (от 6 символов)">
+          <button onclick="signIn()">Войти</button>
+          <button class="secondary" onclick="signUp()">Регистрация</button>
+        </div>
+        <div id="logged-in-view" class="hidden">
+          <p style="margin: 0;">Вы вошли как: <strong id="user-email"></strong>
+          <button class="secondary small" onclick="signOut()">Выйти</button></p>
+        </div>
+      </div>
 
-    <p><b>Appleverse Вики</b> — это свободная энциклопедия, посвящённая вселенной Appleverse. Здесь собраны статьи о персонажах, событиях, локациях и правилах этого мира.</p>
+      <div class="panel hidden" id="editor-box">
+        <h3 id="editor-title">Создать статью</h3>
+        <input type="hidden" id="edit-id">
+        <input type="text" id="art-title" placeholder="Заголовок статьи">
+        <select id="art-category">
+          <option value="Персонажи">Персонажи</option>
+          <option value="Лор и мир">Лор и мир</option>
+          <option value="События">События</option>
+          <option value="Общее" selected>Общее</option>
+        </select>
+        <textarea id="art-content" rows="6" placeholder="Текст статьи..."></textarea>
+        <button onclick="saveArticle()">Сохранить статью</button>
+        <button class="secondary hidden" id="cancel-edit" onclick="resetEditor()">Отмена</button>
+      </div>
 
-    <h2>Навигация по энциклопедии</h2>
-    <ul>
-      <li><a href="characters.html">Персонажи</a> — список всех героев и антагонистов вселенной.</li>
-      <li><a href="lore.html">Лор и мир</a> — история, хронология и устройство Appleverse.</li>
-    </ul>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Поиск по заголовкам и тексту статей..."
+            oninput="handleSearchInput()"
+          >
+          <button type="button" class="secondary hidden" id="clear-search" onclick="clearSearch()">Сбросить</button>
+        </div>
+      </div>
+
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="tab-btn active" data-cat="Все" onclick="selectCategory('Все')">Все</button>
+        <button class="tab-btn" data-cat="Персонажи" onclick="selectCategory('Персонажи')">Персонажи</button>
+        <button class="tab-btn" data-cat="Лор и мир" onclick="selectCategory('Лор и мир')">Лор и мир</button>
+        <button class="tab-btn" data-cat="События" onclick="selectCategory('События')">События</button>
+        <button class="tab-btn" data-cat="Общее" onclick="selectCategory('Общее')">Общее</button>
+      </div>
+
+      <div class="results-info" id="results-info"></div>
+      <div id="articles-list" style="margin-top: 12px;">Загрузка статей...</div>
+    </div>
   </div>
-</body>
-</html>
+
+  <footer>
+    Appleverse Вики • Создано на GitHub Pages
+  </footer>
+
+  <script>
+    const SUPABASE_URL = 'https://wlckcgajyqbklyedlqom.supabase.co/rest/v1/';
+    const SUPABASE_KEY = 'sb_publishable_TieQz0bXjMdHZbQ0q5UnVA_VpE9_7zx';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let allArticles = [];
+    let activeCategory = 'Все';
+    let searchQuery = '';
+
+    function selectCategory(category) {
+      activeCategory = category;
+      document.querySelectorAll('#filter-tabs .tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === category);
+      });
+      renderArticles();
+    }
+
+    function handleSearchInput() {
+      const input = document.getElementById('search-input');
+      searchQuery = input.value.trim();
+      document.getElementById('clear-search').classList.toggle('hidden', !searchQuery);
+      renderArticles();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      searchQuery = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      renderArticles();
+    }
+
+    function isAuthor(art) {
+      if (!currentUser || !currentUser.email) return false;
+      return (art.author_email || '').toLowerCase() === currentUser.email.toLowerCase();
+    }
+
+    async function checkUser() {
+      const { data: { user } } = await db.auth.getUser();
+      currentUser = user;
+      if (user) {
+        document.getElementById('logged-out-view').classList.add('hidden');
+        document.getElementById('logged-in-view').classList.remove('hidden');
+        document.getElementById('editor-box').classList.remove('hidden');
+        document.getElementById('user-email').innerText = user.email;
+      } else {
+        document.getElementById('logged-out-view').classList.remove('hidden');
+        document.getElementById('logged-in-view').classList.add('hidden');
+        document.getElementById('editor-box').classList.add('hidden');
+        resetEditor();
+      }
+      loadArticles();
+    }
+
+    async function signUp() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const { error } = await db.auth.signUp({ email, password });
+      if (error) alert('Ошибка: ' + error.message);
+      else { alert('Аккаунт создан!'); checkUser(); }
+    }
+
+    async function signIn() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) alert('Ошибка: ' + error.message);
+      else checkUser();
+    }
+
+    async function signOut() {
+      await db.auth.signOut();
+      checkUser();
+    }
+
+    async function loadArticles() {
+      const { data, error } = await db.from('articles').select('*').order('updated_at', { ascending: false });
+      const list = document.getElementById('articles-list');
+      const countEl = document.getElementById('stat-count');
+
+      if (error) {
+        list.innerHTML = 'Ошибка: ' + error.message;
+        countEl.innerText = '—';
+        return;
+      }
+
+      allArticles = data || [];
+      countEl.innerText = allArticles.length;
+      renderArticles();
+    }
+
+    function renderArticles() {
+      const list = document.getElementById('articles-list');
+      const info = document.getElementById('results-info');
+      const q = searchQuery.toLowerCase();
+
+      const filtered = allArticles.filter(art => {
+        const cat = art.category || 'Общее';
+        const matchesCat = activeCategory === 'Все' || cat === activeCategory;
+        if (!matchesCat) return false;
+        if (!q) return true;
+
+        const title = (art.title || '').toLowerCase();
+        const content = (art.content || '').toLowerCase();
+        return title.includes(q) || content.includes(q);
+      });
+
+      info.innerText = `Найдено статей: ${filtered.length} из ${allArticles.length}`;
+
+      if (!filtered.length) {
+        list.innerHTML = q
+          ? `По запросу «${escapeHtml(searchQuery)}» ничего не найдено.`
+          : activeCategory === 'Все'
+            ? 'Пока нет ни одной статьи.'
+            : `В разделе «${escapeHtml(activeCategory)}» пока нет статей.`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(art => {
+        const canModify = isAuthor(art);
+        return `
+          <div class="article">
+            <div class="article-top">
+              <h3>${highlightText(art.title || '', searchQuery)}</h3>
+              <span class="badge">${escapeHtml(art.category || 'Общее')}</span>
+            </div>
+            <p>${highlightText(art.content || '', searchQuery)}</p>
+            <div class="meta">
+              <span>Автор: ${escapeHtml(art.author_email || 'Аноним')}</span>
+              <span>| Обновлено: ${new Date(art.updated_at).toLocaleString()}</span>
+              ${canModify ? `
+                <button class="secondary small" onclick="startEditById('${art.id}')">Править</button>
+                <button class="danger small" onclick="deleteArticleById('${art.id}')">Удалить</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveArticle() {
+      if (!currentUser) return alert('Войдите в аккаунт.');
+      const id = document.getElementById('edit-id').value;
+      const title = document.getElementById('art-title').value.trim();
+      const category = document.getElementById('art-category').value;
+      const content = document.getElementById('art-content').value.trim();
+      if (!title || !content) return alert('Заполни заголовок и текст!');
+
+      if (id) {
+        const existing = allArticles.find(a => String(a.id) === String(id));
+        if (!existing || !isAuthor(existing)) {
+          return alert('Редактировать статью может только её автор.');
+        }
+        const { error } = await db
+          .from('articles')
+          .update({ title, category, content, updated_at: new Date() })
+          .eq('id', id)
+          .eq('author_email', currentUser.email);
+        if (error) return alert('Ошибка: ' + error.message);
+      } else {
+        const { error } = await db
+          .from('articles')
+          .insert([{ title, category, content, author_email: currentUser.email }]);
+        if (error) return alert('Ошибка: ' + error.message);
+      }
+      resetEditor();
+      loadArticles();
+    }
+
+    async function deleteArticleById(id) {
+      if (!currentUser) return alert('Войдите в аккаунт.');
+      const art = allArticles.find(a => String(a.id) === String(id));
+      if (!art) return;
+      if (!isAuthor(art)) return alert('Удалить статью может только её автор.');
+
+      const ok = confirm(`Удалить статью «${art.title}»? Это действие нельзя отменить.`);
+      if (!ok) return;
+
+      const { error } = await db
+        .from('articles')
+        .delete()
+        .eq('id', id)
+        .eq('author_email', currentUser.email);
+
+      if (error) return alert('Ошибка удаления: ' + error.message);
+
+      if (document.getElementById('edit-id').value === String(id)) {
+        resetEditor();
+      }
+      loadArticles();
+    }
+
+    function startEditById(id) {
+      const art = allArticles.find(a => String(a.id) === String(id));
+      if (!art) return;
+      if (!isAuthor(art)) return alert('Редактировать статью может только её автор.');
+      document.getElementById('editor-title').innerText = 'Редактирование статьи';
+      document.getElementById('edit-id').value = art.id;
+      document.getElementById('art-title').value = art.title;
+      document.getElementById('art-category').value = art.category || 'Общее';
+      document
